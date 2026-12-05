@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>NEON OVERDRIVE - v1.0.0</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@600;700&display=swap');
+
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #040408;
+    font-family: 'Orbitron', 'Rajdhani', sans-serif;
+    user-select: none; -webkit-user-select: none;
+    overscroll-behavior: none;
+    touch-action: none;
+    color: #fff;
+  }
+
+  :fullscreen { width: 100vw; height: 100vh; background: #040408; overflow: hidden; }
+  :-webkit-full-screen { width: 100vw; height: 100vh; background: #040408; overflow: hidden; }
+
+  canvas { display: block; width: 100%; height: 100%; }
+  
+  .neon-cyan { color: #00f3ff; text-shadow: 0 0 6px #00f3ff, 0 0 14px rgba(0, 243, 255, 0.7); }
+  .neon-pink { color: #ff007f; text-shadow: 0 0 6px #ff007f, 0 0 14px rgba(255, 0, 127, 0.7); }
+  .neon-gold { color: #ffe600; text-shadow: 0 0 6px #ffe600, 0 0 14px rgba(255, 230, 0, 0.7); }
+  .neon-purple { color: #d500f9; text-shadow: 0 0 6px #d500f9, 0 0 14px rgba(213, 0, 249, 0.7); }
+  .neon-green { color: #39ff14; text-shadow: 0 0 6px #39ff14, 0 0 14px rgba(57, 255, 20, 0.7); }
+
+  /* 메인 타이틀 오버레이 */
+  #mainMenuOverlay {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at center, rgba(10, 18, 36, 0.88) 0%, rgba(4, 4, 8, 0.97) 100%);
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    padding: 16vh 20px 22vh 20px; z-index: 30;
+  }
+
+  /* 메인 화면 우측 상단 버전 표기 */
+  #versionTag {
+    position: absolute; top: 18px; right: 18px;
+    font-size: 12px; font-weight: 800; letter-spacing: 1.5px;
+    padding: 5px 10px; border: 1px solid rgba(0, 243, 255, 0.45);
+    background: rgba(5, 10, 20, 0.75); border-radius: 4px;
+  }
+
+  /* 메인 화면 좌측 상단 일일 보상 버튼 */
+  #dailyRewardBtn {
+    position: absolute; top: 18px; left: 18px;
+    background: rgba(20, 18, 5, 0.85);
+    border: 1.5px solid #ffe600;
+    color: #ffe600;
+    padding: 7px 11px;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.8px;
+    cursor: pointer; border-radius: 4px; font-family: inherit;
+    box-shadow: 0 0 12px rgba(255, 230, 0, 0.35);
+    text-shadow: 0 0 6px #ffe600;
+  }
+  #dailyRewardBtn:disabled {
+    border-color: #4a5162; color: #7a8296;
+    box-shadow: none; text-shadow: none; cursor: not-allowed;
+  }
+
+  .game-title {
+    font-size: 34px; font-weight: 900; text-align: center; letter-spacing: 4px;
+    line-height: 1.25;
+  }
+  .start-btn {
+    background: rgba(0, 243, 255, 0.12);
+    border: 2px solid #00f3ff;
+    color: #00f3ff;
+    padding: 16px 36px;
+    font-size: 20px; font-weight: 800; letter-spacing: 3px;
+    cursor: pointer; border-radius: 6px; font-family: inherit;
+    box-shadow: 0 0 25px rgba(0, 243, 255, 0.5), inset 0 0 12px rgba(0, 243, 255, 0.3);
+    text-shadow: 0 0 10px #00f3ff;
+    transition: 0.2s;
+  }
+  .start-btn:active {
+    background: #00f3ff; color: #040408; box-shadow: 0 0 35px #00f3ff; text-shadow: none;
+  }
+
+  /* 인게임 좌측 상단 설정 버튼 */
+  #topLeftControls {
+    position: absolute; top: 16px; left: 16px; z-index: 10;
+  }
+
+  /* 인게임 우측 상단 버튼 영역 */
+  #topRightControls {
+    position: absolute; top: 16px; right: 16px;
+    display: flex; gap: 6px; z-index: 10;
+  }
+
+  .hud-btn {
+    background: rgba(5, 10, 20, 0.85);
+    border: 1.5px solid #00f3ff;
+    color: #00f3ff;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(0, 243, 255, 0.35);
+    text-shadow: 0 0 6px #00f3ff;
+    transition: 0.2s;
+    font-family: inherit;
+    white-space: nowrap;
+    border-radius: 4px;
+  }
+  .hud-btn:active {
+    background: #00f3ff; color: #040408;
+    box-shadow: 0 0 20px #00f3ff; text-shadow: none;
+  }
+  .hud-btn.mode-infinite {
+    border-color: #d500f9; color: #d500f9;
+    text-shadow: 0 0 6px #d500f9;
+    box-shadow: 0 0 10px rgba(213, 0, 249, 0.35);
+  }
+
+  /* 우측 하단 클릭 가능한 스테이지 버튼 */
+  #stageBtn {
+    position: absolute; bottom: 18px; right: 18px;
+    font-size: 13px; font-weight: 800; letter-spacing: 1.2px;
+    z-index: 10; cursor: pointer;
+    background: rgba(5, 10, 20, 0.85);
+    padding: 8px 13px; border-radius: 4px;
+    border: 1.5px solid #00f3ff;
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.35);
+    font-family: inherit;
+  }
+  #stageBtn:active { background: #00f3ff; color: #040408; text-shadow: none; }
+
+  /* 중앙 알림 배너 */
+  #centerBanner {
+    position: absolute; top: 28%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 22px; font-weight: 800; letter-spacing: 2px;
+    text-align: center; pointer-events: none; z-index: 12;
+    opacity: 0; transition: opacity 0.3s; width: 90%;
+  }
+
+  /* 공통 모달 창 스타일 */
+  .modal-box {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(8, 12, 24, 0.97);
+    border: 2px solid #00f3ff;
+    box-shadow: 0 0 30px rgba(0, 243, 255, 0.45), inset 0 0 15px rgba(0, 243, 255, 0.15);
+    padding: 18px; width: 88%; max-width: 380px;
+    display: none; z-index: 25; border-radius: 8px;
+    max-height: 85vh; overflow-y: auto;
+  }
+  .modal-box h2 {
+    margin: 0 0 10px 0; font-size: 17px; text-align: center; letter-spacing: 2px;
+  }
+  .coin-display {
+    text-align: center; margin-bottom: 12px; font-size: 14px;
+    padding: 7px; background: rgba(255, 230, 0, 0.08);
+    border: 1px solid rgba(255, 230, 0, 0.4); border-radius: 4px;
+    letter-spacing: 1px;
+  }
+  .modal-section { margin-bottom: 12px; border-bottom: 1px solid rgba(0, 243, 255, 0.25); padding-bottom: 10px; }
+  .section-title { font-size: 11px; letter-spacing: 1.5px; margin-bottom: 7px; }
+  
+  .shop-item {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 6px 0; font-size: 13px; font-family: 'Rajdhani', sans-serif; font-weight: 700;
+  }
+  .stat-name { color: #e0f7ff; }
+  .stat-lv { color: #00f3ff; text-shadow: 0 0 6px #00f3ff; margin-left: 4px; }
+
+  .buy-btn {
+    background: rgba(20, 15, 5, 0.9);
+    border: 1px solid #ffe600;
+    color: #ffe600;
+    padding: 5px 9px;
+    cursor: pointer; font-weight: 800; font-size: 11px;
+    font-family: 'Orbitron', sans-serif;
+    box-shadow: 0 0 8px rgba(255, 230, 0, 0.25);
+    text-shadow: 0 0 5px rgba(255, 230, 0, 0.6);
+    border-radius: 3px;
+    min-width: 78px;
+  }
+  .buy-btn:active:not(:disabled) { background: #ffe600; color: #000; }
+  .buy-btn:disabled {
+    border-color: #3a3f4b; color: #555e70;
+    box-shadow: none; text-shadow: none; cursor: not-allowed;
+  }
+  
+  .color-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 6px; }
+  .color-btn {
+    padding: 7px 4px; border: 1.5px solid #fff; background: rgba(10, 14, 24, 0.9);
+    cursor: pointer; font-weight: 700; font-size: 11px;
+    font-family: 'Orbitron', sans-serif; text-align: center; border-radius: 4px;
+  }
+
+  /* 스테이지 선택 그리드 */
+  .stage-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+    max-height: 260px; overflow-y: auto; padding: 4px;
+  }
+  .stage-cell {
+    padding: 8px 0; font-size: 11px; font-weight: 800; font-family: inherit;
+    border-radius: 4px; border: 1px solid #00f3ff; background: rgba(0, 243, 255, 0.08);
+    color: #00f3ff; cursor: pointer; text-align: center;
+  }
+  .stage-cell.current {
+    background: #00f3ff; color: #040408; box-shadow: 0 0 12px #00f3ff;
+  }
+  .stage-cell.locked {
+    border-color: #2c3240; background: rgba(20, 22, 30, 0.6);
+    color: #4a5162; cursor: not-allowed;
+  }
+
+  /* 설정 내 파일 업로드 및 입력 스타일 */
+  .file-label {
+    display: inline-block; padding: 6px 10px; font-size: 11px; font-weight: 800;
+    border: 1px solid #00f3ff; color: #00f3ff; background: rgba(0, 243, 255, 0.1);
+    border-radius: 4px; cursor: pointer; font-family: 'Orbitron', sans-serif;
+  }
+  .mini-reset-btn {
+    padding: 6px 8px; font-size: 10px; font-weight: 800;
+    border: 1px solid #ff007f; color: #ff007f; background: transparent;
+    border-radius: 4px; cursor: pointer; font-family: 'Orbitron', sans-serif;
+  }
+  .status-msg {
+    font-size: 11px; font-family: 'Rajdhani', sans-serif; font-weight: 700;
+    margin-top: 3px; min-height: 15px;
+  }
+  .code-row { display: flex; gap: 6px; margin-top: 6px; }
+  .neon-input {
+    flex: 1; background: #050811; border: 1.5px solid #ffe600; color: #ffe600;
+    padding: 7px 10px; font-family: 'Orbitron', sans-serif; font-size: 12px;
+    border-radius: 4px; outline: none;
+  }
+  .close-btn {
+    width: 100%; padding: 10px; background: rgba(255, 0, 127, 0.2);
+    border: 1.5px solid #ff007f; color: #ff007f;
+    box-shadow: 0 0 12px rgba(255, 0, 127, 0.4);
+    text-shadow: 0 0 6px #ff007f;
+    font-weight: 800; font-size: 12px; letter-spacing: 1.5px;
+    cursor: pointer; margin-top: 6px; border-radius: 4px; font-family: inherit;
+  }
+  .close-btn:active { background: #ff007f; color: #fff; }
+
+  #gameOver {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 28px; font-weight: 800; text-align: center; width: 90%;
+    display: none; cursor: pointer; z-index: 15; letter-spacing: 2px;
+  }
+</style>
+</head>
+<body>
+
+<!-- 메인 타이틀 화면 -->
+<div id="mainMenuOverlay">
+  <button id="dailyRewardBtn">◈ DAILY +10 ◈</button>
+  <div id="versionTag" class="neon-cyan">1.0.0 update</div>
+  <div class="game-title neon-cyan">◈ NEON<br>OVERDRIVE ◈</div>
+  <button class="start-btn" id="startGameBtn">◈ START GAME ◈</button>
+</div>
+
+<!-- 좌측 상단 설정 버튼 -->
+<div id="topLeftControls">
+  <button class="hud-btn" id="settingsBtn">⚙ SETTINGS</button>
+</div>
+
+<!-- 우측 상단 컨트롤 -->
+<div id="topRightControls">
+  <button class="hud-btn" id="modeBtn">◈ MAIN</button>
+  <button class="hud-btn" id="shopBtn">◈ SHOP</button>
+  <button class="hud-btn" id="fullscreenBtn">⛶ FULL</button>
+</div>
+
+<!-- 우측 하단 스테이지 버튼 -->
+<button id="stageBtn" class="neon-cyan">STAGE 1 / 100 ▾</button>
+
+<!-- 중앙 알림 배너 -->
+<div id="centerBanner"></div>
+
+<!-- 1. 상점 모달 -->
+<div id="shopModal" class="modal-box">
+  <h2 class="neon-cyan" id="shopTitle">◈ NEON ARMORY ◈</h2>
+  <div class="coin-display neon-gold"><span id="coinsLabel">COINS</span> : <span id="shopCoins">0</span> ◈</div>
+  
+  <div class="modal-section">
+    <div class="section-title neon-cyan" id="weaponSecTitle">// WEAPON SYSTEMS</div>
+    <div class="shop-item">
+      <span class="stat-name"><span id="lblDamage">Damage Up</span> <span class="stat-lv" id="lvDamage">1</span></span>
+      <button class="buy-btn" id="btnDamage">8 ◈</button>
+    </div>
+    <div class="shop-item">
+      <span class="stat-name"><span id="lblCrit">Crit Chance (3x)</span> <span class="stat-lv" id="lvCrit">1%</span></span>
+      <button class="buy-btn" id="btnCrit">10 ◈</button>
+    </div>
+    <div class="shop-item">
+      <span class="stat-name"><span id="lblSize">Bullet Size</span> <span class="stat-lv" id="lvSize">Lv.1</span></span>
+      <button class="buy-btn" id="btnSize">5 ◈</button>
+    </div>
+    <div class="shop-item">
+      <span class="stat-name"><span id="lblRate">Fire Rate</span> <span class="stat-lv" id="lvRate">Lv.1</span></span>
+      <button class="buy-btn" id="btnRate">5 ◈</button>
+    </div>
+    <div class="shop-item">
+      <span class="stat-name"><span id="lblPierce">Pierce</span> <span class="stat-lv" id="lvPierce">0</span></span>
+      <button class="buy-btn" id="btnPierce">12 ◈</button>
+    </div>
+    <div class="shop-item">
+      <span class="stat-name"><span id="lblCount">Multi-Shot</span> <span class="stat-lv" id="lvCount">1</span></span>
+      <button class="buy-btn" id="btnCount">15 ◈</button>
+    </div>
+  </div>
+
+  <div class="modal-section" style="border: none; margin-bottom: 6px;">
+    <div class="section-title neon-cyan" id="colorSecTitle">// CORE NEON COLOR</div>
+    <div class="color-grid" id="colorGrid"></div>
+  </div>
+
+  <button class="close-btn" id="closeShopBtn">◈ RESUME GAME ◈</button>
+</div>
+
+<!-- 2. 스테이지 선택 모달 -->
+<div id="stageModal" class="modal-box">
+  <h2 class="neon-cyan" id="stageModalTitle">◈ STAGE SELECT ◈</h2>
+  <div style="text-align:center; font-size:12px; margin-bottom:10px; color:#a0c4ff; font-family:'Rajdhani',sans-serif;">
+    <span id="currentStageText" class="neon-cyan">STAGE 1</span>
+  </div>
+  <div class="stage-grid" id="stageGrid"></div>
+  <button class="close-btn" id="closeStageBtn">◈ CLOSE ◈</button>
+</div>
+
+<!-- 3. 설정 모달 -->
+<div id="settingsModal" class="modal-box">
+  <h2 class="neon-cyan" id="settingsTitle">◈ SYSTEM SETTINGS ◈</h2>
+
+  <!-- 언어 변경 -->
+  <div class="modal-section">
+    <div class="section-title neon-cyan" id="langSecTitle">// LANGUAGE / 언어</div>
+    <div class="shop-item">
+      <span id="lblCurrentLang">Current: English</span>
+      <button class="hud-btn" id="toggleLangBtn">한국어 변경</button>
+    </div>
+  </div>
+
+  <!-- 나만의 음악 추가하기 -->
+  <div class="modal-section">
+    <div class="section-title neon-cyan" id="bgmSecTitle">// CUSTOM MUSIC (MP3 / MP4)</div>
+    <div class="shop-item">
+      <label class="file-label">
+        <span id="lblSelectAudio">◈ SELECT AUDIO</span>
+        <input type="file" id="bgmInput" accept="audio/*,video/mp4" style="display:none;">
+      </label>
+      <button class="mini-reset-btn" id="stopBgmBtn">STOP</button>
+    </div>
+    <div id="bgmStatus" class="status-msg" style="color:#8899aa;">No audio playing</div>
+  </div>
+
+  <!-- 나만의 캐릭터 / 적 만들기 -->
+  <div class="modal-section">
+    <div class="section-title neon-cyan" id="customImgSecTitle">// CUSTOM SPRITES (PNG / JPG)</div>
+    <div class="shop-item">
+      <span id="lblPlayerSprite">Player Image</span>
+      <div>
+        <label class="file-label">
+          <span id="lblUploadPlayer">◈ UPLOAD</span>
+          <input type="file" id="playerImgInput" accept="image/png,image/jpeg,image/webp" style="display:none;">
+        </label>
+        <button class="mini-reset-btn" id="resetPlayerImgBtn">RESET</button>
+      </div>
+    </div>
+    <div id="playerImgStatus" class="status-msg neon-green"></div>
+
+    <div class="shop-item">
+      <span id="lblEnemySprite">Enemy Image</span>
+      <div>
+        <label class="file-label">
+          <span id="lblUploadEnemy">◈ UPLOAD</span>
+          <input type="file" id="enemyImgInput" accept="image/png,image/jpeg,image/webp" style="display:none;">
+        </label>
+        <button class="mini-reset-btn" id="resetEnemyImgBtn">RESET</button>
+      </div>
+    </div>
+    <div id="enemyImgStatus" class="status-msg neon-green"></div>
+  </div>
+
+  <!-- 메인 화면 이동 -->
+  <div class="modal-section">
+    <button class="hud-btn" id="goMainMenuBtn" style="width:100%; padding:10px; font-size:12px;">◈ MAIN MENU ◈</button>
+  </div>
+
+  <!-- 리딤 코드 입력 (맨 밑) -->
+  <div class="modal-section" style="border:none; margin-bottom:4px;">
+    <div class="section-title neon-gold" id="codeSecTitle">// REDEEM CODE</div>
+    <div class="code-row">
+      <input type="text" id="codeInput" class="neon-input" placeholder="ENTER CODE">
+      <button class="buy-btn" id="redeemBtn">APPLY</button>
+    </div>
+    <div id="codeMsg" class="status-msg"></div>
+  </div>
+
+  <button class="close-btn" id="closeSettingsBtn">◈ RESUME GAME ◈</button>
+</div>
+
+<div id="gameOver" class="neon-pink">
+  SYSTEM OVERLOAD<br>
+  <span style="font-size:13px; color:#00f3ff; text-shadow: 0 0 8px #00f3ff; letter-spacing: 1px;">TOUCH TO REBOOT</span>
+</div>
+
+<canvas id="game"></canvas>
+<audio id="customBgm" loop></audio>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+const SAVE_KEY = 'neon_overdrive_save_v3';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// 영구 데이터 (기본 언어: 영어 'en')
+let lang = 'en';
+let coins = 0;
+let mainStage = 1;
+let maxUnlockedStage = 1;
+let gameMode = 'MAIN';
+let usedCodes = [];
+let lastDailyClaim = 0;
+
+const upgrades = {
+  damage: { lv: 1, max: 50, cost: 8,  scale: 1.35 },
+  crit:   { lv: 1, max: 25, cost: 10, scale: 1.35 },
+  size:   { lv: 1, max: 10, cost: 5,  scale: 1.4 },
+  rate:   { lv: 1, max: 10, cost: 5,  scale: 1.45 },
+  pierce: { lv: 0, max: 6,  cost: 12, scale: 1.8 },
+  count:  { lv: 1, max: 7,  cost: 15, scale: 1.9 }
+};
+
+let currentColor = '#00f3ff';
+const skins = [
+  { name: 'CYAN',   color: '#00f3ff', cost: 0,  owned: true },
+  { name: 'MATRIX', color: '#39ff14', cost: 10, owned: false },
+  { name: 'PLASMA', color: '#d500f9', cost: 15, owned: false },
+  { name: 'SOLAR',  color: '#ffe600', cost: 25, owned: false }
+];
+
+// 다국어 사전
+const I18N = {
+  en: {
+    startGame: '◈ START GAME ◈',
+    settingsBtn: '⚙ SETTINGS',
+    shopBtn: '◈ SHOP',
+    fullBtn: '⛶ FULL',
+    exitFullBtn: '✖ EXIT',
+    shopTitle: '◈ NEON ARMORY ◈',
+    coinsLabel: 'COINS',
+    weaponSec: '// WEAPON SYSTEMS',
+    damage: 'Damage Up',
+    crit: 'Crit Chance (3x)',
+    size: 'Bullet Size',
+    rate: 'Fire Rate',
+    pierce: 'Pierce',
+    count: 'Multi-Shot',
+    pierceUnit: '',
+    countUnit: '',
+    colorSec: '// CORE NEON COLOR',
+    resume: '◈ RESUME GAME ◈',
+    stageSelectTitle: '◈ STAGE SELECT ◈',
+    close: '◈ CLOSE ◈',
+    settingsTitle: '◈ SYSTEM SETTINGS ◈',
+    langSec: '// LANGUAGE',
+    currentLang: 'Language: English',
+    switchLangBtn: '한국어로 변경',
+    bgmSec: '// CUSTOM MUSIC (MP3 / MP4)',
+    selectAudio: '◈ SELECT AUDIO',
+    stop: 'STOP',
+    noAudio: 'No audio playing',
+    audioStopped: 'Audio stopped',
+    spriteSec: '// CUSTOM SPRITES (PNG / JPG)',
+    playerSprite: 'Player Image',
+    enemySprite: 'Enemy Image',
+    upload: '◈ UPLOAD',
+    reset: 'RESET',
+    insertedDone: '◈ 삽입 완료! (Inserted!)',
+    mainMenuBtn: '◈ MAIN MENU ◈',
+    codeSec: '// REDEEM CODE',
+    codePlaceholder: 'ENTER CODE',
+    apply: 'APPLY',
+    codeUsed: 'Code already redeemed.',
+    codeSuccess: '◈ Code Applied! +100 Coins ◈',
+    codeInvalid: 'Invalid code. (Case-sensitive)',
+    dailyReady: '◈ DAILY +10 ◈',
+    dailyClaimedToast: '◈ DAILY REWARD +10 COINS! ◈',
+    noStageInInf: 'Stage select unavailable in Infinite Mode',
+    reboot: 'TOUCH TO REBOOT'
+  },
+  ko: {
+    startGame: '◈ 게임 시작 ◈',
+    settingsBtn: '⚙ 설정',
+    shopBtn: '◈ 상점',
+    fullBtn: '⛶ 전체화면',
+    exitFullBtn: '✖ 해제',
+    shopTitle: '◈ 네온 무기고 ◈',
+    coinsLabel: '보유 코인',
+    weaponSec: '// 무기 업그레이드',
+    damage: '대미지 증가',
+    crit: '크리티컬 확률 (3배)',
+    size: '총알 크기',
+    rate: '발사 속도',
+    pierce: '총알 관통',
+    count: '발사 갯수',
+    pierceUnit: '회',
+    countUnit: '발',
+    colorSec: '// 캐릭터 네온 색상',
+    resume: '◈ 게임으로 돌아가기 ◈',
+    stageSelectTitle: '◈ 스테이지 선택 ◈',
+    close: '◈ 닫기 ◈',
+    settingsTitle: '◈ 환경 설정 ◈',
+    langSec: '// 언어 설정 (LANGUAGE)',
+    currentLang: '현재 언어: 한국어',
+    switchLangBtn: 'English',
+    bgmSec: '// 나만의 음악 추가하기 (MP3 / MP4)',
+    selectAudio: '◈ 음악 파일 선택',
+    stop: '정지',
+    noAudio: '재생 중인 음악 없음',
+    audioStopped: '음악 정지됨',
+    spriteSec: '// 나만의 캐릭터 / 적 만들기 (PNG / JPG)',
+    playerSprite: '내 캐릭터 사진',
+    enemySprite: '적 캐릭터 사진',
+    upload: '◈ 사진 삽입',
+    reset: '초기화',
+    insertedDone: '◈ 삽입 완료!',
+    mainMenuBtn: '◈ 메인 화면으로 ◈',
+    codeSec: '// 코드 입력',
+    codePlaceholder: '코드 입력',
+    apply: '확인',
+    codeUsed: '이미 사용한 코드입니다.',
+    codeSuccess: '◈ 코드 적용 완료! +100 코인 지급됨 ◈',
+    codeInvalid: '유효하지 않은 코드입니다. (대문자만 가능)',
+    dailyReady: '◈ 일일 보상 +10 ◈',
+    dailyClaimedToast: '◈ 일일 보상 10골드 지급 완료! ◈',
+    noStageInInf: '무한 모드에서는 스테이지를 선택할 수 없습니다',
+    reboot: '터치하여 재시작'
+  }
+};
+
+let customPlayerImg = null;
+let customEnemyImg = null;
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.lang === 'en' || data.lang === 'ko') lang = data.lang;
+    if (typeof data.coins === 'number') coins = data.coins;
+    if (typeof data.mainStage === 'number') mainStage = Math.min(100, Math.max(1, data.mainStage));
+    if (typeof data.maxUnlockedStage === 'number') maxUnlockedStage = Math.min(100, Math.max(mainStage, data.maxUnlockedStage));
+    if (data.gameMode === 'MAIN' || data.gameMode === 'INFINITE') gameMode = data.gameMode;
+    if (typeof data.currentColor === 'string') currentColor = data.currentColor;
+    if (Array.isArray(data.usedCodes)) usedCodes = data.usedCodes;
+    if (typeof data.lastDailyClaim === 'number') lastDailyClaim = data.lastDailyClaim;
+
+    if (data.upgrades) {
+      for (const k of Object.keys(upgrades)) {
+        if (data.upgrades[k]) {
+          upgrades[k].lv = data.upgrades[k].lv;
+          upgrades[k].cost = data.upgrades[k].cost;
+        }
+      }
+    }
+    if (Array.isArray(data.ownedSkins)) {
+      skins.forEach(s => { if (data.ownedSkins.includes(s.color)) s.owned = true; });
+    }
+  } catch (e) {}
+}
+
+function saveGame() {
+  try {
+    const payload = {
+      lang, coins, mainStage, maxUnlockedStage, gameMode, currentColor, upgrades, usedCodes, lastDailyClaim,
+      ownedSkins: skins.filter(s => s.owned).map(s => s.color)
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  } catch (e) {}
+}
+
+loadGame();
+
+// 다국어 UI 텍스트 일괄 적용
+function applyLanguage() {
+  const t = I18N[lang];
+  document.documentElement.lang = lang;
+  document.getElementById('startGameBtn').innerText = t.startGame;
+  document.getElementById('settingsBtn').innerText = t.settingsBtn;
+  document.getElementById('shopBtn').innerText = t.shopBtn;
+  document.getElementById('fullscreenBtn').innerText = document.fullscreenElement ? t.exitFullBtn : t.fullBtn;
+
+  document.getElementById('shopTitle').innerText = t.shopTitle;
+  document.getElementById('coinsLabel').innerText = t.coinsLabel;
+  document.getElementById('weaponSecTitle').innerText = t.weaponSec;
+  document.getElementById('lblDamage').innerText = t.damage;
+  document.getElementById('lblCrit').innerText = t.crit;
+  document.getElementById('lblSize').innerText = t.size;
+  document.getElementById('lblRate').innerText = t.rate;
+  document.getElementById('lblPierce').innerText = t.pierce;
+  document.getElementById('lblCount').innerText = t.count;
+  document.getElementById('colorSecTitle').innerText = t.colorSec;
+  document.getElementById('closeShopBtn').innerText = t.resume;
+
+  document.getElementById('stageModalTitle').innerText = t.stageSelectTitle;
+  document.getElementById('closeStageBtn').innerText = t.close;
+
+  document.getElementById('settingsTitle').innerText = t.settingsTitle;
+  document.getElementById('langSecTitle').innerText = t.langSec;
+  document.getElementById('lblCurrentLang').innerText = t.currentLang;
+  document.getElementById('toggleLangBtn').innerText = t.switchLangBtn;
+
+  document.getElementById('bgmSecTitle').innerText = t.bgmSec;
+  document.getElementById('lblSelectAudio').innerText = t.selectAudio;
+  document.getElementById('stopBgmBtn').innerText = t.stop;
+  if (!document.getElementById('customBgm').src) {
+    document.getElementById('bgmStatus').innerText = t.noAudio;
+  }
+
+  document.getElementById('customImgSecTitle').innerText = t.spriteSec;
+  document.getElementById('lblPlayerSprite').innerText = t.playerSprite;
+  document.getElementById('lblEnemySprite').innerText = t.enemySprite;
+  document.getElementById('lblUploadPlayer').innerText = t.upload;
+  document.getElementById('lblUploadEnemy').innerText = t.upload;
+  document.getElementById('resetPlayerImgBtn').innerText = t.reset;
+  document.getElementById('resetEnemyImgBtn').innerText = t.reset;
+  if (customPlayerImg) document.getElementById('playerImgStatus').innerText = t.insertedDone;
+  if (customEnemyImg) document.getElementById('enemyImgStatus').innerText = t.insertedDone;
+
+  document.getElementById('goMainMenuBtn').innerText = t.mainMenuBtn;
+  document.getElementById('codeSecTitle').innerText = t.codeSec;
+  document.getElementById('codeInput').placeholder = t.codePlaceholder;
+  document.getElementById('redeemBtn').innerText = t.apply;
+  document.getElementById('closeSettingsBtn').innerText = t.resume;
+
+  updateDailyRewardUI();
+  updateUI();
+}
+
+// 24시간 일일 보상 타이머 업데이트
+function updateDailyRewardUI() {
+  const btn = document.getElementById('dailyRewardBtn');
+  const now = Date.now();
+  const elapsed = now - lastDailyClaim;
+
+  if (elapsed >= DAY_MS) {
+    btn.disabled = false;
+    btn.innerText = I18N[lang].dailyReady;
+  } else {
+    btn.disabled = true;
+    const rem = DAY_MS - elapsed;
+    const hrs = String(Math.floor(rem / 3600000)).padStart(2, '0');
+    const mins = String(Math.floor((rem % 3600000) / 60000)).padStart(2, '0');
+    const secs = String(Math.floor((rem % 60000) / 1000)).padStart(2, '0');
+    btn.innerText = `⏳ ${hrs}:${mins}:${secs}`;
+  }
+}
+setInterval(updateDailyRewardUI, 1000);
+
+document.getElementById('dailyRewardBtn').onclick = () => {
+  const now = Date.now();
+  if (now - lastDailyClaim >= DAY_MS) {
+    lastDailyClaim = now;
+    coins += 10;
+    saveGame();
+    updateUI();
+    updateDailyRewardUI();
+    showBanner(I18N[lang].dailyClaimedToast, 'neon-gold', 1800);
+  }
+};
+
+function getCritChance() {
+  return upgrades.crit.lv === 1 ? 1 : 1 + (upgrades.crit.lv - 1) * 3;
+}
+
+// 게임 상태
+let player, bullets, enemies, particles, floatingTexts, shake, isGameOver, isPaused;
+let isInMainMenu = true;
+let isPointerDown = false;
+let lastShotTime = 0;
+const pointer = { x: canvas.width / 2, y: canvas.height / 2 };
+
+let infiniteWave = 1;
+let enemiesToSpawn = [];
+let stageTransitioning = false;
+
+function showBanner(text, colorClass = 'neon-cyan', duration = 1500) {
+  const banner = document.getElementById('centerBanner');
+  banner.className = colorClass;
+  banner.innerHTML = text;
+  banner.style.opacity = '1';
+  setTimeout(() => { banner.style.opacity = '0'; }, duration);
+}
+
+function setupStage(stageNum) {
+  enemiesToSpawn = [];
+  stageTransitioning = false;
+
+  const normalCount = Math.min(45, 6 + Math.floor(stageNum * 1.4));
+  for (let i = 0; i < normalCount; i++) enemiesToSpawn.push('NORMAL');
+
+  if (stageNum % 10 === 0) {
+    enemiesToSpawn.push('BOSS_PURPLE');
+    if (stageNum >= 20) enemiesToSpawn.push('BOSS_BLUE');
+    if (stageNum >= 50) enemiesToSpawn.push('BOSS_PURPLE');
+    if (!isInMainMenu) showBanner(`◈ BOSS STAGE ${stageNum} ◈<br><span style="font-size:13px;">PURPLE TITAN DETECTED</span>`, 'neon-purple', 2000);
+  } else if (stageNum % 5 === 0) {
+    enemiesToSpawn.push('BOSS_BLUE');
+    if (stageNum >= 35) enemiesToSpawn.push('BOSS_YELLOW');
+    if (!isInMainMenu) showBanner(`◈ STAGE ${stageNum} ◈<br><span style="font-size:13px;">BLUE GUARDIAN DETECTED</span>`, 'neon-cyan', 1800);
+  } else if (stageNum >= 2 && stageNum % 2 === 0) {
+    enemiesToSpawn.push('BOSS_YELLOW');
+    if (stageNum >= 24) enemiesToSpawn.push('BOSS_YELLOW');
+    if (!isInMainMenu) showBanner(`◈ STAGE ${stageNum} ◈<br><span style="font-size:13px;">YELLOW VANGUARD</span>`, 'neon-gold', 1500);
+  } else {
+    if (!isInMainMenu) showBanner(`◈ STAGE ${stageNum} ◈`, 'neon-cyan', 1300);
+  }
+
+  const normals = enemiesToSpawn.filter(t => t === 'NORMAL');
+  const bosses = enemiesToSpawn.filter(t => t !== 'NORMAL');
+  const half = Math.floor(normals.length * 0.6);
+  enemiesToSpawn = [...normals.slice(0, half), ...bosses, ...normals.slice(half)];
+
+  updateStageUI();
+}
+
+function updateStageUI() {
+  const stageBtn = document.getElementById('stageBtn');
+  const modeBtn = document.getElementById('modeBtn');
+  if (gameMode === 'MAIN') {
+    stageBtn.innerText = `STAGE ${mainStage} / 100 ▾`;
+    stageBtn.className = 'neon-cyan';
+    modeBtn.innerText = '◈ MAIN';
+    modeBtn.classList.remove('mode-infinite');
+  } else {
+    stageBtn.innerText = `INFINITE • WAVE ${infiniteWave}`;
+    stageBtn.className = 'neon-purple';
+    modeBtn.innerText = '◈ INFINITE';
+    modeBtn.classList.add('mode-infinite');
+  }
+}
+
+function init() {
+  player = { x: canvas.width / 2, y: canvas.height / 2, r: 12, angle: 0 };
+  pointer.x = player.x;
+  pointer.y = player.y - 50; // 초기 조준 방향을 위쪽으로 설정해 시작하자마자 쏠 수 있도록 보장
+  bullets = []; enemies = []; particles = []; floatingTexts = [];
+  shake = 0;
+  isGameOver = false;
+  isPointerDown = false;
+  document.getElementById('gameOver').style.display = 'none';
+  
+  if (gameMode === 'MAIN') {
+    setupStage(mainStage);
+  } else {
+    infiniteWave = 1;
+    setupStage(infiniteWave);
+  }
+  updateUI();
+}
+
+function updateUI() {
+  const t = I18N[lang];
+  document.getElementById('shopCoins').innerText = coins;
+
+  document.getElementById('lvDamage').innerText = `${upgrades.damage.lv}`;
+  updateUpgradeBtn('btnDamage', upgrades.damage);
+
+  document.getElementById('lvCrit').innerText = `${getCritChance()}%`;
+  updateUpgradeBtn('btnCrit', upgrades.crit);
+
+  document.getElementById('lvSize').innerText = `Lv.${upgrades.size.lv}`;
+  updateUpgradeBtn('btnSize', upgrades.size);
+
+  document.getElementById('lvRate').innerText = `Lv.${upgrades.rate.lv}`;
+  updateUpgradeBtn('btnRate', upgrades.rate);
+
+  document.getElementById('lvPierce').innerText = `${upgrades.pierce.lv}${t.pierceUnit}`;
+  updateUpgradeBtn('btnPierce', upgrades.pierce);
+
+  document.getElementById('lvCount').innerText = `${upgrades.count.lv}${t.countUnit}`;
+  updateUpgradeBtn('btnCount', upgrades.count);
+
+  renderSkins();
+  updateStageUI();
+}
+
+function updateUpgradeBtn(btnId, statObj) {
+  const btn = document.getElementById(btnId);
+  if (statObj.lv >= statObj.max) {
+    btn.innerText = 'MAX';
+    btn.disabled = true;
+  } else {
+    btn.innerText = `${statObj.cost} ◈`;
+    btn.disabled = coins < statObj.cost;
+  }
+}
+
+function buyUpgrade(key) {
+  const stat = upgrades[key];
+  if (stat.lv < stat.max && coins >= stat.cost) {
+    coins -= stat.cost;
+    stat.lv++;
+    stat.cost = Math.floor(stat.cost * stat.scale);
+    saveGame();
+    updateUI();
+  }
+}
+
+document.getElementById('btnDamage').onclick = () => buyUpgrade('damage');
+document.getElementById('btnCrit').onclick   = () => buyUpgrade('crit');
+document.getElementById('btnSize').onclick   = () => buyUpgrade('size');
+document.getElementById('btnRate').onclick   = () => buyUpgrade('rate');
+document.getElementById('btnPierce').onclick = () => buyUpgrade('pierce');
+document.getElementById('btnCount').onclick  = () => buyUpgrade('count');
+
+function renderSkins() {
+  const grid = document.getElementById('colorGrid');
+  grid.innerHTML = '';
+  skins.forEach((skin) => {
+    const btn = document.createElement('button');
+    btn.className = 'color-btn';
+    btn.style.borderColor = skin.color;
+    btn.style.color = skin.color;
+    btn.style.textShadow = `0 0 6px ${skin.color}`;
+    
+    if (currentColor === skin.color) {
+      btn.innerText = `◈ ${skin.name}`;
+      btn.style.background = 'rgba(255,255,255,0.14)';
+      btn.style.boxShadow = `0 0 10px ${skin.color}`;
+    } else if (skin.owned) {
+      btn.innerText = `${skin.name}`;
+      btn.onclick = () => { currentColor = skin.color; saveGame(); updateUI(); };
+    } else {
+      btn.innerText = `${skin.name} (${skin.cost}◈)`;
+      if (coins < skin.cost) {
+        btn.style.opacity = '0.35';
+        btn.style.cursor = 'not-allowed';
+      } else {
+        btn.onclick = () => {
+          coins -= skin.cost;
+          skin.owned = true;
+          currentColor = skin.color;
+          saveGame();
+          updateUI();
+        };
+      }
+    }
+    grid.appendChild(btn);
+  });
+}
+
+// 모달 관리 헬퍼
+function openModal(modalId) {
+  isPaused = true;
+  isPointerDown = false;
+  document.getElementById('shopModal').style.display = 'none';
+  document.getElementById('stageModal').style.display = 'none';
+  document.getElementById('settingsModal').style.display = 'none';
+  document.getElementById(modalId).style.display = 'block';
+}
+function closeAllModals() {
+  document.getElementById('shopModal').style.display = 'none';
+  document.getElementById('stageModal').style.display = 'none';
+  document.getElementById('settingsModal').style.display = 'none';
+  isPaused = false;
+  isPointerDown = false;
+}
+
+// 메인 화면 게임 시작 버튼
+document.getElementById('startGameBtn').onclick = () => {
+  document.getElementById('mainMenuOverlay').style.display = 'none';
+  isInMainMenu = false;
+  isPaused = false;
+  init();
+};
+
+// 언어 전환 버튼
+document.getElementById('toggleLangBtn').onclick = () => {
+  lang = (lang === 'en') ? 'ko' : 'en';
+  saveGame();
+  applyLanguage();
+};
+
+// 모드 전환
+document.getElementById('modeBtn').onclick = (e) => {
+  e.stopPropagation();
+  gameMode = (gameMode === 'MAIN') ? 'INFINITE' : 'MAIN';
+  saveGame();
+  init();
+};
+
+// 상점 열기/닫기
+document.getElementById('shopBtn').onclick = (e) => {
+  e.stopPropagation();
+  updateUI();
+  openModal('shopModal');
+};
+document.getElementById('closeShopBtn').onclick = (e) => { e.stopPropagation(); closeAllModals(); };
+
+// 우측 하단 스테이지 버튼 -> 스테이지 선택 창 열기
+document.getElementById('stageBtn').onclick = (e) => {
+  e.stopPropagation();
+  if (gameMode !== 'MAIN') {
+    showBanner(I18N[lang].noStageInInf, 'neon-purple', 1400);
+    return;
+  }
+  document.getElementById('currentStageText').innerText = `STAGE ${mainStage} (MAX: ${maxUnlockedStage})`;
+  const grid = document.getElementById('stageGrid');
+  grid.innerHTML = '';
+
+  for (let i = 1; i <= 100; i++) {
+    const cell = document.createElement('button');
+    cell.className = 'stage-cell';
+    cell.innerText = i;
+
+    if (i === mainStage) cell.classList.add('current');
+
+    if (i <= maxUnlockedStage) {
+      cell.onclick = () => {
+        mainStage = i;
+        saveGame();
+        closeAllModals();
+        init();
+      };
+    } else {
+      cell.classList.add('locked');
+      cell.disabled = true;
+    }
+    grid.appendChild(cell);
+  }
+  openModal('stageModal');
+};
+document.getElementById('closeStageBtn').onclick = (e) => { e.stopPropagation(); closeAllModals(); };
+
+// 좌측 상단 설정 버튼
+document.getElementById('settingsBtn').onclick = (e) => {
+  e.stopPropagation();
+  document.getElementById('codeMsg').innerText = '';
+  openModal('settingsModal');
+};
+document.getElementById('closeSettingsBtn').onclick = (e) => { e.stopPropagation(); closeAllModals(); };
+
+// 설정 1: 나만의 음악 추가하기
+const bgmAudio = document.getElementById('customBgm');
+document.getElementById('bgmInput').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  bgmAudio.src = url;
+  bgmAudio.play().then(() => {
+    document.getElementById('bgmStatus').innerText = `◈ ${file.name}`;
+    document.getElementById('bgmStatus').style.color = '#00f3ff';
+  }).catch(() => {
+    document.getElementById('bgmStatus').innerText = 'Error playing file';
+  });
+};
+document.getElementById('stopBgmBtn').onclick = () => {
+  bgmAudio.pause();
+  bgmAudio.currentTime = 0;
+  document.getElementById('bgmStatus').innerText = I18N[lang].audioStopped;
+  document.getElementById('bgmStatus').style.color = '#8899aa';
+};
+
+// 설정 2: 나만의 캐릭터 / 적 이미지 삽입 (삽입 완료 표시 포함)
+function loadImageFile(file, callback) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => callback(img);
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('playerImgInput').onchange = (e) => {
+  loadImageFile(e.target.files[0], (img) => {
+    customPlayerImg = img;
+    document.getElementById('playerImgStatus').innerText = I18N[lang].insertedDone;
+  });
+};
+document.getElementById('resetPlayerImgBtn').onclick = () => {
+  customPlayerImg = null;
+  document.getElementById('playerImgInput').value = '';
+  document.getElementById('playerImgStatus').innerText = '';
+};
+
+document.getElementById('enemyImgInput').onchange = (e) => {
+  loadImageFile(e.target.files[0], (img) => {
+    customEnemyImg = img;
+    document.getElementById('enemyImgStatus').innerText = I18N[lang].insertedDone;
+  });
+};
+document.getElementById('resetEnemyImgBtn').onclick = () => {
+  customEnemyImg = null;
+  document.getElementById('enemyImgInput').value = '';
+  document.getElementById('enemyImgStatus').innerText = '';
+};
+
+// 설정 3: 메인 화면으로 이동
+document.getElementById('goMainMenuBtn').onclick = () => {
+  closeAllModals();
+  isInMainMenu = true;
+  isPaused = true;
+  updateDailyRewardUI();
+  document.getElementById('mainMenuOverlay').style.display = 'flex';
+};
+
+// 설정 4: 리딤 코드 입력 (대문자 NEON만 허용 -> 100골드)
+document.getElementById('redeemBtn').onclick = () => {
+  const input = document.getElementById('codeInput');
+  const msg = document.getElementById('codeMsg');
+  const val = input.value.trim();
+  const t = I18N[lang];
+
+  if (val === 'NEON') {
+    if (usedCodes.includes('NEON')) {
+      msg.style.color = '#ff007f';
+      msg.innerText = t.codeUsed;
+    } else {
+      usedCodes.push('NEON');
+      coins += 100;
+      saveGame();
+      updateUI();
+      msg.style.color = '#ffe600';
+      msg.innerText = t.codeSuccess;
+      input.value = '';
+    }
+  } else {
+    msg.style.color = '#ff007f';
+    msg.innerText = t.codeInvalid;
+  }
+};
+
+// 전체 화면 토글
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+fullscreenBtn.onclick = async (e) => {
+  e.stopPropagation();
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch (err) {}
+};
+document.addEventListener('fullscreenchange', () => {
+  setTimeout(resizeCanvas, 50);
+  fullscreenBtn.innerText = document.fullscreenElement ? I18N[lang].exitFullBtn : I18N[lang].fullBtn;
+});
+
+// 마우스 & 터치 입력 안정화 (총알 발사 버그 완전 수정)
+function updatePointer(clientX, clientY) {
+  pointer.x = clientX;
+  pointer.y = clientY;
+}
+
+function isUIElement(target) {
+  return target.closest('button, input, label, .modal-box, #mainMenuOverlay');
+}
+
+window.addEventListener('mousemove', e => {
+  updatePointer(e.clientX, e.clientY);
+});
+
+window.addEventListener('mousedown', (e) => {
+  if (isUIElement(e.target) || isPaused || isInMainMenu) return;
+  if (isGameOver) { init(); return; }
+  updatePointer(e.clientX, e.clientY);
+  isPointerDown = true;
+  shoot(true); // 첫 클릭 시에는 쿨다운 무시하고 즉시 1발 발사
+});
+
+window.addEventListener('mouseup', () => { isPointerDown = false; });
+window.addEventListener('blur', () => { isPointerDown = false; });
+
+window.addEventListener('touchstart', (e) => {
+  if (isUIElement(e.target) || isPaused || isInMainMenu) return;
+  if (isGameOver) { init(); return; }
+  if (e.touches && e.touches.length > 0) {
+    const touch = e.touches[0];
+    updatePointer(touch.clientX, touch.clientY);
+    isPointerDown = true;
+    shoot(true); // 첫 터치 시 즉시 발사 보장
+  }
+}, { passive: true });
+
+window.addEventListener('touchmove', (e) => {
+  if (isPaused || isInMainMenu) return;
+  if (e.touches && e.touches.length > 0) {
+    const touch = e.touches[0];
+    updatePointer(touch.clientX, touch.clientY);
+    isPointerDown = true;
+  }
+}, { passive: true });
+
+window.addEventListener('touchend', (e) => {
+  if (!e.touches || e.touches.length === 0) {
+    isPointerDown = false;
+  }
+});
+
+window.addEventListener('touchcancel', () => {
+  isPointerDown = false;
+});
+
+function shoot(forceImmediate = false) {
+  if (!player) return;
+  const now = performance.now();
+  const cooldown = Math.max(65, 280 - (upgrades.rate.lv - 1) * 24);
+  if (!forceImmediate && (now - lastShotTime < cooldown)) return;
+  if (forceImmediate && (now - lastShotTime < 50)) return; // 초단시간 중복 터치 방지
+  lastShotTime = now;
+
+  let dx = pointer.x - player.x;
+  let dy = pointer.y - player.y;
+  // 포인터와 플레이어 좌표가 완전히 겹쳤을 때 각도 오류 방지
+  const baseAngle = (Math.abs(dx) < 0.1 && Math.abs(dy) < 0.1) ? -Math.PI / 2 : Math.atan2(dy, dx);
+
+  const bulletRadius = 6 + (upgrades.size.lv - 1) * 2.1;
+  const bulletSpeed = 14 + (upgrades.rate.lv - 1) * 0.5;
+  const count = upgrades.count.lv;
+  const spread = 0.14;
+
+  const muzzleOffset = player.r + 10 + bulletRadius * 0.5;
+  const startX = player.x + Math.cos(baseAngle) * muzzleOffset;
+  const startY = player.y + Math.sin(baseAngle) * muzzleOffset;
+
+  for (let i = 0; i < count; i++) {
+    const angleOffset = (i - (count - 1) / 2) * spread;
+    const angle = baseAngle + angleOffset;
+
+    bullets.push({
+      x: startX,
+      y: startY,
+      vx: Math.cos(angle) * bulletSpeed,
+      vy: Math.sin(angle) * bulletSpeed,
+      r: bulletRadius,
+      pierceLeft: upgrades.pierce.lv,
+      hitEnemies: new Set()
+    });
+  }
+  shake = 2.2;
+}
+
+function processSpawn() {
+  if (isGameOver || isPaused || isInMainMenu || enemiesToSpawn.length === 0) return;
+  const type = enemiesToSpawn.shift();
+
+  const edge = Math.floor(Math.random() * 4);
+  let x, y;
+  if (edge === 0) { x = Math.random() * canvas.width; y = -28; }
+  else if (edge === 1) { x = canvas.width + 28; y = Math.random() * canvas.height; }
+  else if (edge === 2) { x = Math.random() * canvas.width; y = canvas.height + 28; }
+  else { x = -28; y = Math.random() * canvas.height; }
+
+  const stageLevel = (gameMode === 'MAIN') ? mainStage : infiniteWave;
+  const baseSpeed = 1.15 + Math.min(stageLevel * 0.02, 2.2);
+
+  if (type === 'BOSS_YELLOW') {
+    enemies.push({ x, y, r: 22, hp: 5, maxHp: 5, speed: baseSpeed * 0.72, color: '#ffe600', coinReward: 5, isBoss: true });
+  } else if (type === 'BOSS_BLUE') {
+    enemies.push({ x, y, r: 27, hp: 10, maxHp: 10, speed: baseSpeed * 0.62, color: '#00aaff', coinReward: 10, isBoss: true });
+  } else if (type === 'BOSS_PURPLE') {
+    enemies.push({ x, y, r: 33, hp: 20, maxHp: 20, speed: baseSpeed * 0.52, color: '#d500f9', coinReward: 20, isBoss: true });
+  } else {
+    enemies.push({ x, y, r: 14, hp: 1, maxHp: 1, speed: baseSpeed, color: '#ff007f', coinReward: 1, isBoss: false });
+  }
+}
+setInterval(processSpawn, 680);
+
+function createExplosion(x, y, color, count = 12) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 5.5 + 1.5;
+    particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1, color });
+  }
+}
+
+function addFloatingText(x, y, text, color) {
+  floatingTexts.push({ x, y, text, color, life: 1 });
+}
+
+function checkStageClear() {
+  if (isGameOver || isInMainMenu || stageTransitioning) return;
+  if (enemiesToSpawn.length === 0 && enemies.length === 0) {
+    stageTransitioning = true;
+    saveGame();
+
+    if (gameMode === 'MAIN') {
+      if (mainStage >= 100) {
+        isGameOver = true;
+        isPointerDown = false;
+        const go = document.getElementById('gameOver');
+        go.className = 'neon-gold';
+        go.innerHTML = `100 STAGE CLEAR!<br><span style="font-size:13px; color:#00f3ff;">${I18N[lang].reboot}</span>`;
+        go.style.display = 'block';
+        mainStage = 1;
+        saveGame();
+        return;
+      }
+      mainStage++;
+      if (mainStage > maxUnlockedStage) maxUnlockedStage = mainStage;
+      saveGame();
+      setTimeout(() => setupStage(mainStage), 900);
+    } else {
+      infiniteWave++;
+      setTimeout(() => setupStage(infiniteWave), 900);
+    }
+  }
+}
+
+function drawCircularImage(img, x, y, r, borderColor) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.closePath();
+  ctx.clip();
+  ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = borderColor;
+  ctx.shadowBlur = 12;
+  ctx.shadowColor = borderColor;
+  ctx.stroke();
+}
+
+function loop() {
+  requestAnimationFrame(loop);
+  if (isPaused || isInMainMenu) return;
+
+  ctx.fillStyle = 'rgba(4, 4, 8, 0.26)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.save();
+  if (shake > 0) {
+    ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    shake *= 0.85;
+  }
+
+  if (!isGameOver) {
+    player.x += (pointer.x - player.x) * 0.12;
+    player.y += (pointer.y - player.y) * 0.12;
+    let dx = pointer.x - player.x;
+    let dy = pointer.y - player.y;
+    if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
+      player.angle = Math.atan2(dy, dx);
+    }
+
+    if (isPointerDown) shoot(false);
+
+    // 전방 포구 렌더링
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.angle);
+    ctx.fillStyle = '#fff';
+    ctx.shadowBlur = 8; ctx.shadowColor = currentColor;
+    ctx.fillRect(player.r - 2, -3, 11, 6);
+    ctx.restore();
+
+    if (customPlayerImg) {
+      drawCircularImage(customPlayerImg, player.x, player.y, player.r + 3, currentColor);
+    } else {
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+      ctx.fillStyle = currentColor;
+      ctx.shadowBlur = 16; ctx.shadowColor = currentColor;
+      ctx.fill();
+    }
+  }
+
+  // 총알 업데이트
+  for (let bi = bullets.length - 1; bi >= 0; bi--) {
+    const b = bullets[bi];
+    b.x += b.vx; b.y += b.vy;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.shadowBlur = 12; ctx.shadowColor = currentColor;
+    ctx.fill();
+    if (b.x < -40 || b.x > canvas.width + 40 || b.y < -40 || b.y > canvas.height + 40) {
+      bullets.splice(bi, 1);
+    }
+  }
+
+  // 적 및 보스 업데이트
+  for (let ei = enemies.length - 1; ei >= 0; ei--) {
+    const e = enemies[ei];
+    const angle = Math.atan2(player.y - e.y, player.x - e.x);
+    e.x += Math.cos(angle) * e.speed;
+    e.y += Math.sin(angle) * e.speed;
+
+    if (!e.isBoss && customEnemyImg) {
+      drawCircularImage(customEnemyImg, e.x, e.y, e.r + 2, '#ff007f');
+    } else {
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      ctx.fillStyle = e.color;
+      ctx.shadowBlur = e.isBoss ? 22 : 12;
+      ctx.shadowColor = e.color;
+      ctx.fill();
+
+      if (e.isBoss) {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#fff';
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px Orbitron, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(e.hp, e.x, e.y);
+      }
+    }
+
+    // 플레이어 충돌
+    if (!isGameOver && Math.hypot(player.x - e.x, player.y - e.y) < player.r + e.r - 2) {
+      isGameOver = true;
+      isPointerDown = false;
+      shake = 24;
+      createExplosion(player.x, player.y, currentColor, 20);
+      const go = document.getElementById('gameOver');
+      go.className = 'neon-pink';
+      go.innerHTML = `SYSTEM OVERLOAD<br><span style="font-size:13px; color:#00f3ff;">${I18N[lang].reboot}</span>`;
+      go.style.display = 'block';
+    }
+
+    // 총알 피격 판정
+    for (let bi = bullets.length - 1; bi >= 0; bi--) {
+      const b = bullets[bi];
+      if (b.hitEnemies.has(e)) continue;
+
+      if (Math.hypot(b.x - e.x, b.y - e.y) < e.r + b.r) {
+        b.hitEnemies.add(e);
+
+        const isCrit = (Math.random() * 100) < getCritChance();
+        const baseDmg = upgrades.damage.lv;
+        const finalDmg = isCrit ? baseDmg * 3 : baseDmg;
+
+        e.hp -= finalDmg;
+
+        if (isCrit) {
+          addFloatingText(e.x, e.y - e.r - 8, `CRIT -${finalDmg}`, '#ffe600');
+          createExplosion(e.x, e.y, '#ffe600', 8);
+        } else if (e.isBoss) {
+          addFloatingText(e.x, e.y - e.r - 6, `-${finalDmg}`, '#fff');
+        }
+
+        if (e.hp <= 0) {
+          createExplosion(e.x, e.y, e.color, e.isBoss ? 26 : 12);
+          enemies.splice(ei, 1);
+          coins += e.coinReward;
+          shake = e.isBoss ? 16 : 7;
+          saveGame();
+        } else {
+          shake = 4;
+        }
+
+        if (b.pierceLeft > 0) {
+          b.pierceLeft--;
+        } else {
+          bullets.splice(bi, 1);
+        }
+        break;
+      }
+    }
+  }
+
+  checkStageClear();
+
+  // 파티클 업데이트
+  for (let pi = particles.length - 1; pi >= 0; pi--) {
+    const p = particles[pi];
+    p.x += p.vx; p.y += p.vy; p.life -= 0.04;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 3, 3);
+    if (p.life <= 0) particles.splice(pi, 1);
+  }
+
+  // 플로팅 데미지 텍스트
+  for (let fi = floatingTexts.length - 1; fi >= 0; fi--) {
+    const ft = floatingTexts[fi];
+    ft.y -= 0.8;
+    ft.life -= 0.03;
+    ctx.globalAlpha = Math.max(0, ft.life);
+    ctx.fillStyle = ft.color;
+    ctx.font = 'bold 12px Orbitron, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(ft.text, ft.x, ft.y);
+    if (ft.life <= 0) floatingTexts.splice(fi, 1);
+  }
+
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// 초기 실행
+isPaused = true;
+applyLanguage();
+loop();
+</script>
+</body>
+</html>
